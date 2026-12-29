@@ -35,20 +35,27 @@ async function main() {
     },
   });
 
-  // 2. Initial Admin User
-  const adminEmail = process.env.ADMIN_INITIAL_EMAIL || "admin@madarat.com";
-  const adminPassword = process.env.ADMIN_INITIAL_PASSWORD || "Madarat@2026!";
+  // 2. Initial Admin User (MUST be provided via environment variables — no hardcoded secrets)
+  const adminEmail = process.env.ADMIN_INITIAL_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_INITIAL_PASSWORD;
 
-  await prisma.adminUser.upsert({
-    where: { email: adminEmail },
-    update: {},
-    create: {
-      email: adminEmail,
-      name: "مدير النظام",
-      passwordHash: hashPassword(adminPassword),
-      role: "ADMIN",
-    },
-  });
+  if (!adminEmail || !adminPassword) {
+    console.warn("Skipping initial admin user creation: ADMIN_INITIAL_EMAIL or ADMIN_INITIAL_PASSWORD is not set.");
+  } else {
+    if (adminPassword.length < 10) {
+      throw new Error("ADMIN_INITIAL_PASSWORD must be at least 10 characters long.");
+    }
+    await prisma.adminUser.upsert({
+      where: { email: adminEmail },
+      update: {},
+      create: {
+        email: adminEmail,
+        name: "مدير النظام",
+        passwordHash: hashPassword(adminPassword),
+        role: "ADMIN",
+      },
+    });
+  }
 
   // 3. Core Services (6 distinct services with unique high-res photography)
   const services = [
@@ -91,7 +98,7 @@ async function main() {
       description:
         "نقدم خدمات تنسيق السفريات الخارجية لمختلف الوجهات، بدءاً من التخطيط المبدئي واختيار المواعيد المناسبة، وحتى ترتيب التذاكر والإقامة والتنقلات، لتنطلق في رحلتك بثقة ووضوح.",
       icon: "globe",
-      imageUrl: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1200&q=85",
+      imageUrl: "/images/office/interior-map.jpg",
       features: JSON.stringify([
         "تخطيط متكامل للرحلات الخارجية للأفراد والعائلات",
         "إرشاد حول المتطلبات الأساسية للسفر لكل وجهة",
@@ -123,7 +130,7 @@ async function main() {
       description:
         "نساعدك في تصميم رحلتك السياحية بما يناسب اهتماماتك ووقتك وميزانيتك. من اختيار الوجهة وتنسيق الإقامة إلى ترتيب الأنشطة والتنقلات، نحرص على أن تكون كل رحلة تجربة مريحة ومنظمة.",
       icon: "palmtree",
-      imageUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=85",
+      imageUrl: "/images/office/lounge.jpg",
       features: JSON.stringify([
         "تصميم برامج سياحية مخصصة للعائلات والأفراد",
         "ترتيب خيارات الإقامة والتنقلات السياحية",
@@ -139,7 +146,7 @@ async function main() {
       description:
         "إذا كنت تخطط لرحلتك وتحتاج إلى توجيه واضح قبل اتخاذ القرار، يوفر لك فريق مدارات استشارات سفر عملية تساعدك في فهم الخيارات المتاحة وترتيب خطواتك بكل سهولة.",
       icon: "headphones",
-      imageUrl: "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1200&q=85",
+      imageUrl: "/images/office/reception.jpg",
       features: JSON.stringify([
         "استشارات التخطيط الأولي للرحلات والسفر",
         "مساعدة في اختيار التوقيت والمسار الأنسب",
@@ -277,7 +284,9 @@ async function main() {
   }
 
   console.log("Seed completed successfully.");
-  console.log(`Admin login email: ${adminEmail}`);
+  if (adminEmail) {
+    console.log(`Admin login email configured: ${adminEmail}`);
+  }
 }
 
 main()
