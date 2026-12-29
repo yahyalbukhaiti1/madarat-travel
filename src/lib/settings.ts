@@ -1,11 +1,15 @@
 import { prisma } from "./prisma";
 
 export async function getSiteSettings() {
-  const existing = await prisma.siteSettings.findUnique({
-    where: { id: "default" },
-  });
+  try {
+    const existing = await prisma.siteSettings.findUnique({
+      where: { id: "default" },
+    });
 
-  if (existing) return existing;
+    if (existing) return existing;
+  } catch (err) {
+    console.warn("SiteSettings fallback used (DB not connected or not migrated yet):", err);
+  }
 
   return {
     id: "default",

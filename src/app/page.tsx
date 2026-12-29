@@ -19,24 +19,121 @@ import { buildWhatsAppUrl } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [settings, services, packages, testimonials] = await Promise.all([
-    getSiteSettings(),
-    prisma.service.findMany({
-      where: { isActive: true },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-      take: 6,
-    }),
-    prisma.package.findMany({
-      where: { isActive: true },
-      orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }],
-      take: 3,
-    }),
-    prisma.testimonial.findMany({
-      where: { isActive: true },
-      orderBy: { createdAt: "desc" },
-      take: 6,
-    }),
-  ]);
+  const settings = await getSiteSettings();
+  let services: Awaited<ReturnType<typeof prisma.service.findMany>> = [];
+  let packages: Awaited<ReturnType<typeof prisma.package.findMany>> = [];
+  let testimonials: Awaited<ReturnType<typeof prisma.testimonial.findMany>> = [];
+
+  try {
+    [services, packages, testimonials] = await Promise.all([
+      prisma.service.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+        take: 6,
+      }),
+      prisma.package.findMany({
+        where: { isActive: true },
+        orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }],
+        take: 3,
+      }),
+      prisma.testimonial.findMany({
+        where: { isActive: true },
+        orderBy: { createdAt: "desc" },
+        take: 6,
+      }),
+    ]);
+  } catch (err) {
+    console.warn("HomePage DB fallback used:", err);
+  }
+
+  if (services.length === 0) {
+    services = [
+      {
+        id: "hajj-umrah",
+        slug: "hajj-umrah",
+        title: "الحج والعمرة",
+        shortDesc: "تنظيم متكامل لرحلات الحج والعمرة مع المتابعة والتوجيه الميداني لراحة ضيوف الرحمن.",
+        description: "",
+        icon: "landmark",
+        imageUrl: "https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&w=1200&q=85",
+        features: "[]",
+        isActive: true,
+        sortOrder: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "flight-tickets",
+        slug: "flight-tickets",
+        title: "تذاكر الطيران",
+        shortDesc: "خدمات حجز وإصدار تذاكر الطيران للرحلات الداخلية والدولية بخيارات متعددة ومرنة.",
+        description: "",
+        icon: "plane",
+        imageUrl: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&q=85",
+        features: "[]",
+        isActive: true,
+        sortOrder: 2,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "international-travel",
+        slug: "international-travel",
+        title: "السفريات الخارجية",
+        shortDesc: "تنظيم رحلات السفر الدولية وتجهيز المتطلبات الأساسية لرحلة سلسة ومنظمة.",
+        description: "",
+        icon: "globe",
+        imageUrl: "/images/office/interior-map.jpg",
+        features: "[]",
+        isActive: true,
+        sortOrder: 3,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "transport",
+        slug: "transport",
+        title: "النقل الداخلي والخارجي",
+        shortDesc: "خدمات نقل ومواصلات مريحة وآمنة عبر حافلات وسيارات مجهزة للرحلات والمسارات المختلفة.",
+        description: "",
+        icon: "bus",
+        imageUrl: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1200&q=85",
+        features: "[]",
+        isActive: true,
+        sortOrder: 4,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "tourism-trips",
+        slug: "tourism-trips",
+        title: "الرحلات السياحية",
+        shortDesc: "تجهيز برامج سياحية متوازنة تناسب العائلات والأفراد لقضاء أوقات ممتعة ومميزة.",
+        description: "",
+        icon: "palmtree",
+        imageUrl: "/images/office/lounge.jpg",
+        features: "[]",
+        isActive: true,
+        sortOrder: 5,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "travel-consultations",
+        slug: "travel-consultations",
+        title: "خدمات السفر والاستشارات",
+        shortDesc: "إرشادات وتوصيات عملية حول التخطيط للسفر والمتطلبات العامة والوجهات المناسبة.",
+        description: "",
+        icon: "headphones",
+        imageUrl: "/images/office/reception.jpg",
+        features: "[]",
+        isActive: true,
+        sortOrder: 6,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+  }
 
   const waUrl = buildWhatsAppUrl(
     settings.whatsapp || settings.phone1,
