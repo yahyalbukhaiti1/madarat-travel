@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { ServiceIcon } from "@/components/ServiceIcon";
+import { DEFAULT_SERVICES } from "@/lib/default-data";
 
 export const metadata: Metadata = {
   title: "خدماتنا",
@@ -13,10 +14,18 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ServicesPage() {
-  const services = await prisma.service.findMany({
-    where: { isActive: true },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  });
+  let services = DEFAULT_SERVICES;
+  try {
+    const dbServices = await prisma.service.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    });
+    if (dbServices.length > 0) {
+      services = dbServices;
+    }
+  } catch (err) {
+    console.warn("ServicesPage DB fallback used:", err);
+  }
 
   return (
     <div>

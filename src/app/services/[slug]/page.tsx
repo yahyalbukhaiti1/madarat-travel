@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
 import { buildWhatsAppUrl, parseJsonArray } from "@/lib/format";
 import { ServiceIcon } from "@/components/ServiceIcon";
+import { DEFAULT_SERVICES } from "@/lib/default-data";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +15,18 @@ export default async function ServiceDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [service, settings] = await Promise.all([
-    prisma.service.findUnique({ where: { slug } }),
-    getSiteSettings(),
-  ]);
+  const settings = await getSiteSettings();
+
+  let service = null;
+  try {
+    service = await prisma.service.findUnique({ where: { slug } });
+  } catch (err) {
+    console.warn("ServiceDetailPage DB fallback used:", err);
+  }
+
+  if (!service) {
+    service = DEFAULT_SERVICES.find((s) => s.slug === slug) ?? null;
+  }
 
   if (!service || !service.isActive) {
     notFound();
