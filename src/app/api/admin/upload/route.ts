@@ -43,11 +43,46 @@ export async function POST(req: Request) {
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const fileName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
+
+    // Production: Use Supabase Storage if configured (persistent cloud storage)
+    const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, "");
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET || "madarat-uploads";
+
+    if (supabaseUrl && supabaseKey) {
+      const uploadRes = await fetch(
+        `${supabaseUrl}/storage/v1/object/${encodeURIComponent(bucket)}/${encodeURIComponent(fileName)}`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${supabaseKey}`,
+            apikey: supabaseKey,
+            "Content-Type": file.type,
+            "x-upsert": "true",
+          },
+          body: buffer,
+        }
+      );
+
+      if (!uploadRes.ok) {
+        const errText = await uploadRes.text().catch(() => "");
+        console.error("Supabase Storage upload failed:", uploadRes.status, errText);
+        return NextResponse.json(
+          { error: "فشل رفع الصورة إلى التخزين السحابي" },
+          { status: 500 }
+        );
+      }
+
+      const publicUrl = `${supabaseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encodeURIComponent(fileName)}`;
+      return NextResponse.json({ url: publicUrl, storage: "supabase" }, { status: 201 });
+    }
+
+    // Local development fallback
     const uploadsDir = path.join(process.cwd(), "public", "uploads");
     await mkdir(uploadsDir, { recursive: true });
     await writeFile(path.join(uploadsDir, fileName), buffer);
 
-    return NextResponse.json({ url: `/uploads/${fileName}` }, { status: 201 });
+    return NextResponse.json({ url: `/uploads/${fileName}`, storage: "local" }, { status: 201 });
   } catch (err) {
     console.error("Upload error:", err);
     return NextResponse.json(
