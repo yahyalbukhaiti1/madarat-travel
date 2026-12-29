@@ -43,8 +43,21 @@ export default async function AdminPage() {
         createdAt: g.createdAt.toISOString(),
       }))}
       initialSettings={{
-        ...settings,
-        updatedAt: settings.updatedAt.toISOString(),
+        companyName: settings.companyName,
+        companyTag: settings.companyTag,
+        description: settings.description,
+        phone1: settings.phone1,
+        phone2: settings.phone2,
+        whatsapp: settings.whatsapp,
+        email: settings.email,
+        address: settings.address,
+        mapEmbedUrl: settings.mapEmbedUrl,
+        workingHours: settings.workingHours,
+        facebookUrl: settings.facebookUrl,
+        instagramUrl: settings.instagramUrl,
+        twitterUrl: settings.twitterUrl,
+        tiktokUrl: settings.tiktokUrl,
+        footerNote: settings.footerNote,
       }}
     />
   );
