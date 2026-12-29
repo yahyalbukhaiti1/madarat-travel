@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         String    @default("ADMIN")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+}
+
+model Service {
+  id           String           @id @default(cuid())
+  slug         String           @unique
+  title        String
+  shortDesc    String
+  description  String
+  icon         String           @default("compass")
+  imageUrl     String
+  features     String           @default("[]") // JSON array of strings
+  isActive     Boolean          @default(true)
+  sortOrder    Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  bookings     BookingRequest[]
+}
+
+model Package {
+  id           String           @id @default(cuid())
+  slug         String           @unique
+  title        String
+  category     String           @default("عروض السفر")
+  summary      String
+  description  String
+  destination  String
+  duration     String           @default("")
+  price        Float?
+  currency     String           @default("ر.ي")
+  imageUrl     String
+  inclusions   String           @default("[]") // JSON array of strings
+  isFeatured   Boolean          @default(false)
+  isActive     Boolean          @default(true)
+  sortOrder    Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  bookings     BookingRequest[]
+}
+
+model BookingRequest {
+  id             String   @id @default(cuid())
+  referenceCode  String   @unique
+  fullName       String
+  phone          String
+  serviceType    String
+  serviceId      String?
+  service        Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  packageId      String?
+  package        Package? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  destination    String
+  travelDate     String
+  travelersCount Int      @default(1)
+  details        String   @default("")
+  status         String   @default("NEW") // NEW, REVIEWING, CONTACTED, COMPLETED, CANCELLED
+  adminNotes     String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  fullName  String
+  phone     String
+  subject   String   @default("استفسار عام")
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model GalleryImage {
+  id        String   @id @default(cuid())
+  title     String
+  category  String   @default("عام")
+  imageUrl  String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id         String   @id @default(cuid())
+  clientName String
+  service    String   @default("")
+  comment    String
+  rating     Int      @default(5)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model SiteSettings {
+  id           String   @id @default("default")
+  companyName  String   @default("مدارات")
+  companyTag   String   @default("للسفريات وخدمات الحج والعمرة")
+  description  String   @default("شركة مدارات للسفريات وخدمات الحج والعمرة؛ نوفر حلول سفر متكاملة تشمل خدمات الحج والعمرة، إصدار تذاكر الطيران، السفريات الداخلية والخارجية، النقل والمواصلات، وتنظيم الرحلات السياحية.")
+  phone1       String   @default("784121777")
+  phone2       String   @default("784120777")
+  whatsapp     String   @default("967784121777")
+  email        String   @default("")
+  address      String   @default("")
+  mapEmbedUrl  String   @default("")
+  workingHours String   @default("")
+  facebookUrl  String   @default("")
+  instagramUrl String   @default("")
+  twitterUrl   String   @default("")
+  tiktokUrl    String   @default("")
+  footerNote   String   @default("جميع الحقوق محفوظة لشركة مدارات للسفريات وخدمات الحج والعمرة.")
+  updatedAt    DateTime @updatedAt
+}
