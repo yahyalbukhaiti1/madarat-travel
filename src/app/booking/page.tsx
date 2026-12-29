@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
 import { BookingForm } from "@/components/BookingForm";
 import { buildWhatsAppUrl } from "@/lib/format";
+import { DEFAULT_SERVICES } from "@/lib/default-data";
 
 export const metadata: Metadata = {
   title: "طلب حجز",
@@ -18,14 +19,20 @@ export default async function BookingPage({
   searchParams: Promise<{ service?: string; serviceId?: string; packageId?: string }>;
 }) {
   const params = await searchParams;
-  const [services, settings] = await Promise.all([
-    prisma.service.findMany({
+  const settings = await getSiteSettings();
+  let services: { id: string; title: string }[] = [];
+  try {
+    services = await prisma.service.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }],
       select: { id: true, title: true },
-    }),
-    getSiteSettings(),
-  ]);
+    });
+  } catch (err) {
+    console.warn("BookingPage DB fallback used:", err);
+  }
+  if (services.length === 0) {
+    services = DEFAULT_SERVICES.map((s) => ({ id: s.id, title: s.title }));
+  }
 
   const waUrl = buildWhatsAppUrl(
     settings.whatsapp || settings.phone1,

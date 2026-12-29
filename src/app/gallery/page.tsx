@@ -9,9 +9,24 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function GalleryPage() {
-  const images = await prisma.galleryImage.findMany({
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
-  });
+  let images: Awaited<ReturnType<typeof prisma.galleryImage.findMany>> = [];
+  try {
+    images = await prisma.galleryImage.findMany({
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    });
+  } catch (err) {
+    console.warn("GalleryPage DB fallback used:", err);
+  }
+
+  if (images.length === 0) {
+    images = [
+      { id: "g1", title: "واجهة مكتب مدارات", category: "مقر الشركة", imageUrl: "/images/office/storefront.jpg", sortOrder: 1, createdAt: new Date() },
+      { id: "g2", title: "استقبال العملاء", category: "مقر الشركة", imageUrl: "/images/office/reception.jpg", sortOrder: 2, createdAt: new Date() },
+      { id: "g3", title: "شعار مدارات", category: "مقر الشركة", imageUrl: "/images/office/logo-wall.jpg", sortOrder: 3, createdAt: new Date() },
+      { id: "g4", title: "صالة المكتب", category: "مقر الشركة", imageUrl: "/images/office/interior-map.jpg", sortOrder: 4, createdAt: new Date() },
+      { id: "g5", title: "ركن الضيافة", category: "مقر الشركة", imageUrl: "/images/office/lounge.jpg", sortOrder: 5, createdAt: new Date() },
+    ];
+  }
 
   return (
     <div>

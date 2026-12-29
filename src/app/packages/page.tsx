@@ -13,13 +13,16 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function PackagesPage() {
-  const [packages, settings] = await Promise.all([
-    prisma.package.findMany({
+  const settings = await getSiteSettings();
+  let packages: Awaited<ReturnType<typeof prisma.package.findMany>> = [];
+  try {
+    packages = await prisma.package.findMany({
       where: { isActive: true },
       orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
-    }),
-    getSiteSettings(),
-  ]);
+    });
+  } catch (err) {
+    console.warn("PackagesPage DB fallback used:", err);
+  }
 
   return (
     <div>
