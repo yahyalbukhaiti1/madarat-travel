@@ -35,26 +35,45 @@ async function main() {
     },
   });
 
-  // 2. Initial Admin User (MUST be provided via environment variables — no hardcoded secrets)
+  // 2. Initial Admin User (updates existing admin email in place without duplicating or resetting password)
   const adminEmail = process.env.ADMIN_INITIAL_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.ADMIN_INITIAL_PASSWORD;
 
-  if (!adminEmail || !adminPassword) {
-    console.warn("Skipping initial admin user creation: ADMIN_INITIAL_EMAIL or ADMIN_INITIAL_PASSWORD is not set.");
+  if (!adminEmail) {
+    console.warn("Skipping initial admin user setup: ADMIN_INITIAL_EMAIL is not set.");
   } else {
-    if (adminPassword.length < 10) {
-      throw new Error("ADMIN_INITIAL_PASSWORD must be at least 10 characters long.");
-    }
-    await prisma.adminUser.upsert({
+    const existingByNewEmail = await prisma.adminUser.findUnique({
       where: { email: adminEmail },
-      update: {},
-      create: {
-        email: adminEmail,
-        name: "مدير النظام",
-        passwordHash: hashPassword(adminPassword),
-        role: "ADMIN",
-      },
     });
+
+    if (!existingByNewEmail) {
+      const existingAdmin = await prisma.adminUser.findFirst({
+        where: { role: "ADMIN" },
+        orderBy: { createdAt: "asc" },
+      });
+
+      if (existingAdmin) {
+        await prisma.adminUser.update({
+          where: { id: existingAdmin.id },
+          data: { email: adminEmail },
+        });
+        console.log("Updated existing admin email in place (password unchanged).");
+      } else if (adminPassword) {
+        if (adminPassword.length < 10) {
+          throw new Error("ADMIN_INITIAL_PASSWORD must be at least 10 characters long.");
+        }
+        await prisma.adminUser.create({
+          data: {
+            email: adminEmail,
+            name: "مدير النظام",
+            passwordHash: hashPassword(adminPassword),
+            role: "ADMIN",
+          },
+        });
+      } else {
+        console.warn("Skipping initial admin creation: ADMIN_INITIAL_PASSWORD is not set.");
+      }
+    }
   }
 
   // 3. Core Services (6 distinct services with unique high-res photography)
